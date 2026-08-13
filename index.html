@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9Expert Training | Random Reward</title>
+<meta name="description" content="เว็บแอปสุ่มรายชื่อผู้โชคดี ไฟล์เดียว ใช้งานได้ทันทีในเบราว์เซอร์">
+<style>
+  :root{
+    --brand:#2486FF;
+    --brand-dark:#0F5FD4;
+    --brand-soft:#7FBBFF;
+    --gold:#FFC53D;
+    --bg-0:#050E20;
+    --bg-1:#0B1E3F;
+    --card:rgba(255,255,255,.07);
+    --card-line:rgba(255,255,255,.14);
+    --text:#EAF2FF;
+    --muted:#A3B9DA;
+    --danger:#FF6B6B;
+    --radius:20px;
+    --shadow:0 18px 50px rgba(3,12,30,.45);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    min-height:100%;
+    padding:28px 20px 40px;
+    font-family:"Noto Sans Thai","Sarabun","Leelawadee UI","IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--text);
+    background:var(--bg-0);
+    -webkit-font-smoothing:antialiased;
+  }
+  /* พื้นหลังเป็นเลเยอร์ fixed แยก — คงที่เสมอแม้หน้าเว็บจะยาวกว่าจอ */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-1;
+    background:
+      radial-gradient(1100px 620px at 12% -10%, rgba(36,134,255,.30), transparent 62%),
+      radial-gradient(900px 520px at 96% 4%, rgba(127,187,255,.18), transparent 60%),
+      linear-gradient(168deg,var(--bg-1) 0%,var(--bg-0) 62%);
+  }
+
+  .orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.5;pointer-events:none;z-index:0}
+  .orb.a{width:420px;height:420px;left:-120px;top:8%;background:rgba(36,134,255,.55);animation:float 15s ease-in-out infinite}
+  .orb.b{width:360px;height:360px;right:-110px;bottom:2%;background:rgba(255,197,61,.22);animation:float 19s ease-in-out infinite reverse}
+  @keyframes float{
+    0%,100%{transform:translate3d(0,0,0)}
+    50%{transform:translate3d(24px,-38px,0)}
+  }
+
+  .app{position:relative;z-index:1;max-width:1140px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  header{text-align:center;margin-bottom:26px}
+  .brand-tag{
+    display:inline-block;padding:6px 16px;border-radius:999px;
+    background:rgba(36,134,255,.16);border:1px solid rgba(127,187,255,.35);
+    color:var(--brand-soft);font-size:12.5px;font-weight:700;letter-spacing:.22em;
+  }
+  h1{margin:14px 0 6px;font-size:clamp(28px,4.6vw,44px);line-height:1.25;letter-spacing:-.5px}
+  h1 .hl{
+    background:linear-gradient(100deg,var(--brand-soft),#fff 45%,var(--gold));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .tagline{margin:0;color:var(--muted);font-size:15.5px}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:22px;align-items:start}
+  .card{
+    background:var(--card);border:1px solid var(--card-line);border-radius:var(--radius);
+    padding:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .card-title{margin:0;font-size:16.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .card-title .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 12px var(--brand)}
+
+  /* ---------- names panel ---------- */
+  textarea{
+    width:100%;min-height:250px;resize:vertical;padding:16px;
+    border-radius:14px;border:1px solid rgba(255,255,255,.16);
+    background:rgba(4,14,32,.55);color:var(--text);
+    font-family:inherit;font-size:16px;line-height:1.85;
+  }
+  textarea::placeholder{color:#6E86AB}
+  textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px rgba(36,134,255,.22)}
+
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+  .stat{
+    flex:1 1 108px;padding:11px 12px;border-radius:13px;text-align:center;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+  }
+  .stat b{display:block;font-size:23px;line-height:1.3;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12.5px;color:var(--muted)}
+  .stat.remain b{color:var(--brand-soft)}
+  .stat.won b{color:var(--gold)}
+
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  button{font-family:inherit;cursor:pointer;border:none;transition:transform .12s ease,box-shadow .2s ease,background .2s ease}
+  button:disabled{cursor:not-allowed}
+  .btn-ghost{
+    flex:1 1 auto;padding:11px 14px;border-radius:12px;font-size:14.5px;font-weight:600;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--text);
+  }
+  .btn-ghost:hover:not(:disabled){background:rgba(255,255,255,.14)}
+  .btn-ghost:disabled{opacity:.4}
+  .btn-ghost.armed{background:rgba(255,107,107,.2);border-color:rgba(255,107,107,.55);color:#FFD9D9}
+
+  /* ---------- stage ---------- */
+  .sound-btn{
+    padding:8px 13px;border-radius:999px;font-size:13px;font-weight:600;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--muted);
+  }
+  .sound-btn:hover{background:rgba(255,255,255,.14);color:var(--text)}
+
+  .stage{
+    position:relative;border-radius:18px;padding:34px 20px;text-align:center;overflow:hidden;
+    background:linear-gradient(150deg,rgba(36,134,255,.20),rgba(4,14,32,.45));
+    border:1px solid rgba(127,187,255,.28);
+    min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    transition:box-shadow .3s ease,border-color .3s ease;
+  }
+  .stage .label{font-size:13px;letter-spacing:.16em;color:var(--brand-soft);font-weight:700}
+  .name{
+    font-size:clamp(30px,6.4vw,58px);font-weight:800;line-height:1.28;letter-spacing:-.5px;
+    word-break:break-word;min-height:1.28em;
+  }
+  .name.flick{animation:flick .09s ease-out}
+  @keyframes flick{
+    from{opacity:.15;transform:translateY(14px) scale(.96);filter:blur(5px)}
+    to{opacity:1;transform:none;filter:none}
+  }
+  .stage.suspense{animation:shake .16s linear infinite;border-color:var(--gold);box-shadow:0 0 44px rgba(255,197,61,.30)}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0)}
+    25%{transform:translate(-2px,1px)}
+    75%{transform:translate(2px,-1px)}
+  }
+  .stage.won{border-color:var(--gold);box-shadow:0 0 60px rgba(255,197,61,.35)}
+  .stage.won .name{
+    background:linear-gradient(100deg,#FFF0C2,var(--gold) 40%,#FFF7E0);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:reveal .55s cubic-bezier(.2,1.5,.35,1);
+  }
+  .stage.won .label{color:var(--gold)}
+  @keyframes reveal{
+    0%{transform:scale(.55);opacity:0}
+    60%{transform:scale(1.1)}
+    100%{transform:scale(1);opacity:1}
+  }
+  .stage.nudge{animation:nudge .4s ease}
+  @keyframes nudge{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-9px)}
+    50%{transform:translateX(8px)}
+    80%{transform:translateX(-4px)}
+  }
+
+  .status{margin:13px 0 16px;min-height:22px;text-align:center;font-size:14.5px;color:var(--muted)}
+  .status.warn{color:var(--gold);font-weight:600}
+
+  .btn-spin{
+    width:100%;padding:18px;border-radius:16px;font-size:21px;font-weight:800;letter-spacing:.02em;color:#fff;
+    background:linear-gradient(135deg,var(--brand),var(--brand-dark));
+    box-shadow:0 12px 32px rgba(36,134,255,.42);
+  }
+  .btn-spin:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 18px 40px rgba(36,134,255,.55)}
+  .btn-spin:active:not(:disabled){transform:translateY(1px) scale(.99)}
+  .btn-spin:disabled{background:linear-gradient(135deg,#33567F,#22405F);box-shadow:none;color:#B9CBE6}
+
+  /* ---------- winners ---------- */
+  .winners{margin-top:22px;border-top:1px solid rgba(255,255,255,.12);padding-top:16px}
+  .winners h3{margin:0 0 12px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;list-style:none;margin:0;padding:0}
+  .chip{
+    display:flex;align-items:center;gap:9px;padding:7px 8px 7px 12px;border-radius:999px;font-size:14.5px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+    animation:pop .32s cubic-bezier(.2,1.4,.4,1);
+  }
+  .chip .rank{
+    min-width:24px;height:24px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:800;background:rgba(36,134,255,.3);color:var(--brand-soft);
+  }
+  .chip.top .rank{background:rgba(255,197,61,.22);color:var(--gold)}
+  .chip.top{border-color:rgba(255,197,61,.42)}
+  .chip .undo{
+    width:24px;height:24px;border-radius:50%;font-size:15px;line-height:1;
+    background:transparent;color:var(--muted);border:1px solid transparent;
+  }
+  .chip .undo:hover{background:rgba(255,107,107,.2);color:#FFD9D9}
+  @keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+  .empty{color:var(--muted);font-size:14px;margin:0}
+
+  footer{margin-top:26px;text-align:center;color:#7B93B8;font-size:12.5px}
+
+  #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr}
+    body{padding:20px 14px 32px}
+    textarea{min-height:190px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .orb,.stage.suspense,.name.flick,.chip{animation:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="orb a"></div>
+<div class="orb b"></div>
+
+<div class="app">
+  <header>
+    <div class="brand-tag">9EXPERT TRAINING</div>
+    <h1>🎉 สุ่มรายชื่อ<span class="hl">ผู้โชคดี</span></h1>
+    <p class="tagline">ใส่รายชื่อทางซ้าย แล้วกดปุ่มสุ่มได้เลย — คนที่ได้รางวัลแล้วจะถูกตัดออกอัตโนมัติ</p>
+  </header>
+
+  <main class="grid">
+    <!-- ซ้าย: รายชื่อ -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title"><span class="dot"></span>รายชื่อผู้เข้าร่วม</h2>
+      </div>
+
+      <label for="names" class="empty" style="display:block;margin-bottom:8px">พิมพ์บรรทัดละ 1 ชื่อ</label>
+      <textarea id="names" spellcheck="false" placeholder="สมชาย ใจดี&#10;สมหญิง รักเรียน&#10;ปิยะ มั่นคง&#10;วราภรณ์ ศรีสุข&#10;ธนกร พงษ์ไพศาล"></textarea>
+
+      <div class="stats">
+        <div class="stat"><b id="statTotal">0</b><span>ผู้เข้าร่วม</span></div>
+        <div class="stat remain"><b id="statRemain">0</b><span>เหลือลุ้น</span></div>
+        <div class="stat won"><b id="statWon">0</b><span>ได้รางวัลแล้ว</span></div>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn-ghost" id="resetBtn">↩️ เริ่มใหม่ทั้งหมด</button>
+        <button type="button" class="btn-ghost" id="clearBtn">🗑️ ล้างรายชื่อ</button>
+      </div>
+    </section>
+
+    <!-- ขวา: เวทีสุ่ม -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title"><span class="dot"></span>เวทีสุ่มรางวัล</h2>
+        <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true">🔊 เสียง: เปิด</button>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="label" id="stageLabel">ผู้โชคดีคนต่อไปคือ...</div>
+        <div class="name" id="displayName">พร้อมลุ้นหรือยัง?</div>
+      </div>
+
+      <p class="status" id="status" role="status" aria-live="polite">ใส่รายชื่อแล้วกด “สุ่ม!” ได้เลย</p>
+
+      <button type="button" class="btn-spin" id="spinBtn">สุ่ม!</button>
+
+      <div class="winners">
+        <h3>🏆 ผู้โชคดีแล้ว</h3>
+        <p class="empty" id="winnerEmpty">ยังไม่มีใครได้รางวัล — มาลุ้นกัน!</p>
+        <ul class="chips" id="winnerList"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>สร้างด้วย Claude Code · ไฟล์ HTML ไฟล์เดียว ไม่ใช้ไลบรารีภายนอก</footer>
+</div>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (sel) { return document.querySelector(sel); };
+  var els = {
+    input: $('#names'),
+    total: $('#statTotal'),
+    remain: $('#statRemain'),
+    won: $('#statWon'),
+    stage: $('#stage'),
+    stageLabel: $('#stageLabel'),
+    name: $('#displayName'),
+    status: $('#status'),
+    spinBtn: $('#spinBtn'),
+    resetBtn: $('#resetBtn'),
+    clearBtn: $('#clearBtn'),
+    soundBtn: $('#soundBtn'),
+    list: $('#winnerList'),
+    listEmpty: $('#winnerEmpty'),
+    canvas: $('#confetti')
+  };
+
+  var state = { pool: [], winners: [], spinning: false, soundOn: true };
+  var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- สุ่มแบบไม่เอนเอียง (ใช้ crypto ที่มีในเบราว์เซอร์) ---------- */
+  function randomInt(max) {
+    if (max <= 1) return 0;
+    var limit = Math.floor(4294967296 / max) * max;
+    var buf = new Uint32Array(1);
+    var v;
+    do { crypto.getRandomValues(buf); v = buf[0]; } while (v >= limit);
+    return v % max;
+  }
+
+  /* ---------- อ่านรายชื่อจากกล่องข้อความ ---------- */
+  function syncPool() {
+    var seen = Object.create(null);
+    var list = [];
+    var lines = els.input.value.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var name = lines[i].trim().replace(/\s+/g, ' ');
+      if (!name || seen[name]) continue;
+      seen[name] = true;
+      list.push(name);
+    }
+    state.pool = list;
+    state.winners = state.winners.filter(function (w) { return !!seen[w]; });
+    render();
+  }
+
+  function remaining() {
+    return state.pool.filter(function (n) { return state.winners.indexOf(n) === -1; });
+  }
+
+  /* ---------- วาดหน้าจอใหม่ ---------- */
+  function render() {
+    var left = remaining().length;
+    els.total.textContent = state.pool.length;
+    els.remain.textContent = left;
+    els.won.textContent = state.winners.length;
+
+    els.spinBtn.disabled = state.spinning || (state.pool.length > 0 && left === 0);
+    if (state.spinning) els.spinBtn.textContent = 'กำลังสุ่ม...';
+    else if (state.pool.length > 0 && left === 0) els.spinBtn.textContent = 'สุ่มครบทุกคนแล้ว 🎊';
+    else els.spinBtn.textContent = state.winners.length ? 'สุ่มคนต่อไป' : 'สุ่ม!';
+
+    els.resetBtn.disabled = state.spinning || state.winners.length === 0;
+    els.clearBtn.disabled = state.spinning;
+
+    els.listEmpty.style.display = state.winners.length ? 'none' : '';
+    els.list.textContent = '';
+    state.winners.forEach(function (name, i) {
+      var li = document.createElement('li');
+      li.className = 'chip' + (i < 3 ? ' top' : '');
+
+      var rank = document.createElement('span');
+      rank.className = 'rank';
+      rank.textContent = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i + 1);
+
+      var label = document.createElement('span');
+      label.textContent = name;
+
+      var undo = document.createElement('button');
+      undo.type = 'button';
+      undo.className = 'undo';
+      undo.textContent = '×';
+      undo.title = 'เอา ' + name + ' กลับเข้ากองสุ่ม';
+      undo.setAttribute('aria-label', 'เอา ' + name + ' กลับเข้ากองสุ่ม');
+      undo.disabled = state.spinning;
+      undo.addEventListener('click', function () {
+        if (state.spinning) return;
+        state.winners.splice(state.winners.indexOf(name), 1);
+        setStatus(name + ' กลับเข้ากองสุ่มแล้ว');
+        render();
+      });
+
+      li.appendChild(rank);
+      li.appendChild(label);
+      li.appendChild(undo);
+      els.list.appendChild(li);
+    });
+  }
+
+  function setStatus(text, warn) {
+    els.status.textContent = text;
+    els.status.className = 'status' + (warn ? ' warn' : '');
+  }
+
+  function setName(text) {
+    els.name.textContent = text;
+    els.name.classList.remove('flick');
+    void els.name.offsetWidth;   /* บังคับให้ animation เล่นซ้ำ */
+    els.name.classList.add('flick');
+  }
+
+  function resetStage() {
+    els.stage.classList.remove('won', 'suspense');
+    els.stageLabel.textContent = 'ผู้โชคดีคนต่อไปคือ...';
+    els.name.textContent = 'พร้อมลุ้นหรือยัง?';
+  }
+
+  /* ---------- การสุ่มพร้อม animation ---------- */
+  function spin() {
+    if (state.spinning) return;
+    initAudio();
+
+    var pick = remaining();
+    if (state.pool.length === 0) {
+      setStatus('กรุณาใส่รายชื่อก่อนนะ ✍️', true);
+      els.stage.classList.remove('nudge');
+      void els.stage.offsetWidth;
+      els.stage.classList.add('nudge');
+      els.input.focus();
+      return;
+    }
+    if (pick.length === 0) {
+      setStatus('สุ่มครบทุกคนแล้ว! กด “เริ่มใหม่ทั้งหมด” เพื่อสุ่มอีกรอบ', true);
+      return;
+    }
+
+    state.spinning = true;
+    render();
+    els.stage.classList.remove('won');
+    els.stageLabel.textContent = 'กำลังสุ่ม...';
+    setStatus('ลุ้นกันหน่อย! 🥁');
+
+    var winner = pick[randomInt(pick.length)];
+    var duration = REDUCED ? 700 : 3200;
+    var suspenseAt = duration - (REDUCED ? 250 : 850);
+    var start = performance.now();
+    var nextAt = 0;
+    var last = '';
+
+    function frame(now) {
+      var elapsed = now - start;
+      if (elapsed >= duration) { finish(winner); return; }
+
+      if (elapsed >= nextAt) {
+        var p = elapsed / duration;
+        var shown = pick[0];
+        if (pick.length > 1) {
+          do { shown = pick[randomInt(pick.length)]; } while (shown === last);
+        }
+        last = shown;
+        setName(shown);
+        beep(620 + p * 520, 0.045, 'square', 0.05);
+        nextAt = elapsed + 45 + 520 * Math.pow(p, 3);   /* ยิ่งใกล้จบยิ่งช้า = ยิ่งลุ้น */
+      }
+      if (elapsed >= suspenseAt) els.stage.classList.add('suspense');
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function finish(winner) {
+    state.spinning = false;
+    state.winners.push(winner);
+    els.stage.classList.remove('suspense');
+    els.stage.classList.add('won');
+    els.stageLabel.textContent = 'ผู้โชคดีคนที่ ' + state.winners.length;
+    els.name.classList.remove('flick');
+    els.name.textContent = winner;
+    render();
+
+    var left = remaining().length;
+    setStatus(left > 0
+      ? '🎊 ยินดีด้วย ' + winner + ' ! เหลืออีก ' + left + ' คนให้ลุ้นต่อ'
+      : '🎊 ยินดีด้วย ' + winner + ' ! สุ่มครบทุกคนแล้ว');
+
+    fanfare();
+    burst();
+  }
+
+  /* ---------- คอนเฟตติ (Canvas ล้วน) ---------- */
+  var ctx = els.canvas.getContext('2d');
+  var parts = [];
+  var confettiOn = false;
+  var COLORS = ['#2486FF', '#7FBBFF', '#FFC53D', '#FFFFFF', '#5CE1E6'];
+
+  function sizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    els.canvas.width = Math.floor(window.innerWidth * dpr);
+    els.canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeCanvas();
+  window.addEventListener('resize', sizeCanvas);
+
+  function burst() {
+    var rect = els.stage.getBoundingClientRect();
+    var ox = rect.left + rect.width / 2;
+    var oy = rect.top + rect.height / 2;
+    var count = REDUCED ? 40 : 130;
+
+    for (var i = 0; i < count; i++) {
+      var angle = (Math.random() * Math.PI * 2);
+      var speed = 4 + Math.random() * 9;
+      parts.push({
+        x: ox + (Math.random() - 0.5) * rect.width * 0.5,
+        y: oy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 5,
+        w: 6 + Math.random() * 7,
+        h: 9 + Math.random() * 9,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.34,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]
+      });
+    }
+    if (!confettiOn) { confettiOn = true; requestAnimationFrame(drawConfetti); }
+  }
+
+  function drawConfetti() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.vy += 0.19;
+      p.vx *= 0.992;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+
+      if (p.y > window.innerHeight + 60) parts.splice(i, 1);
+    }
+    if (parts.length) {
+      requestAnimationFrame(drawConfetti);
+    } else {
+      confettiOn = false;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+  }
+
+  /* ---------- เสียง (Web Audio API ล้วน) ---------- */
+  var ac = null;
+  function initAudio() {
+    if (!state.soundOn) return;
+    try {
+      if (!ac) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ac = new AC();
+      }
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+  }
+
+  function beep(freq, dur, type, vol, delay) {
+    if (!state.soundOn || !ac) return;
+    try {
+      var t = ac.currentTime + (delay || 0);
+      var osc = ac.createOscillator();
+      var gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    } catch (e) { /* เสียงไม่ใช่ส่วนสำคัญ ปล่อยผ่านได้ */ }
+  }
+
+  function fanfare() {
+    var notes = [523.25, 659.25, 783.99, 1046.50];
+    for (var i = 0; i < notes.length; i++) {
+      beep(notes[i], 0.32, 'triangle', 0.16, i * 0.11);
+    }
+    beep(1318.51, 0.6, 'sine', 0.12, 0.46);
+  }
+
+  /* ---------- ปุ่มต่าง ๆ ---------- */
+  els.spinBtn.addEventListener('click', spin);
+  els.input.addEventListener('input', syncPool);
+
+  els.resetBtn.addEventListener('click', function () {
+    if (state.spinning || !state.winners.length) return;
+    state.winners = [];
+    resetStage();
+    render();
+    setStatus('คืนทุกคนกลับเข้ากองสุ่มแล้ว พร้อมสุ่มรอบใหม่');
+  });
+
+  var armed = false;
+  var armTimer = null;
+  function disarm() {
+    armed = false;
+    clearTimeout(armTimer);
+    els.clearBtn.classList.remove('armed');
+    els.clearBtn.textContent = '🗑️ ล้างรายชื่อ';
+  }
+  els.clearBtn.addEventListener('click', function () {
+    if (state.spinning) return;
+    if (!els.input.value.trim()) { disarm(); return; }
+    if (!armed) {                       /* กันเผลอลบตอนกำลัง demo */
+      armed = true;
+      els.clearBtn.classList.add('armed');
+      els.clearBtn.textContent = 'กดอีกครั้งเพื่อยืนยัน';
+      armTimer = setTimeout(disarm, 3000);
+      return;
+    }
+    disarm();
+    els.input.value = '';
+    state.winners = [];
+    resetStage();
+    syncPool();
+    setStatus('ล้างรายชื่อแล้ว ใส่ชุดใหม่ได้เลย');
+    els.input.focus();
+  });
+
+  els.soundBtn.addEventListener('click', function () {
+    state.soundOn = !state.soundOn;
+    els.soundBtn.textContent = state.soundOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+    els.soundBtn.setAttribute('aria-pressed', String(state.soundOn));
+    if (state.soundOn) { initAudio(); beep(880, 0.08, 'triangle', 0.1); }
+  });
+
+  syncPool();
+})();
+</script>
+</body>
+</html>
